@@ -2,6 +2,10 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
+from prompts import system_prompt
+from functions.call_function import available_functions
+from functions.call_function import call_function
+import json
 
 load_dotenv()
 api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -19,25 +23,43 @@ parser.add_argument("user_prompt", type=str, help="User prompt")
 parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
 args = parser.parse_args()
 
+
+
 messages = [
+    {"role": "system", "content": system_prompt},
     {"role": "user", "content": args.user_prompt},
 ]
-
 
 response = client.chat.completions.create(
     model="openrouter/free",
     messages=messages,
+    tools=available_functions,
 )
 
-if response.usage is None:
-    raise RuntimeError("Missing usage property from response object")
+message = response.choices[0].message
 
-elif args.verbose:
-    print(f"User prompt: {args.user_prompt}")
+if message.tool_calls is not None:
 
-    print(f"Prompt tokens: {response.usage.prompt_tokens}")
+    for tool_call in message.tool_calls:
+        result_message = call_function(tool_call, args.verbose)
+        
+        if not result_message['content']:
+            raise Exception("Empty mesage content")
+
+        if args.verbose:
+            print(f"-> {result_message['content']}")
+
+else:
+
+    if response.usage is None:
+        raise RuntimeError("Missing usage property from response object")
+
+    elif args.verbose:
+        print(f"User prompt: {args.user_prompt}")
+
+        print(f"Prompt tokens: {response.usage.prompt_tokens}")
     
-    print(f"Response tokens: {response.usage.completion_tokens}")
+        print(f"Response tokens: {response.usage.completion_tokens}")
 
-print(f"Answer: {response.choices[0].message.content}")
+    print(f"Answer: {response.choices[0].message.content}")
 

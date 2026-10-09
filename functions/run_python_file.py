@@ -1,3 +1,24 @@
+schema_run_python_file = {
+    "type": "function",
+    "function": {
+        "name": "run_python_file",
+        "description": "Run a python script with optional parameters",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "File path - location of file to run",
+                },
+                "args": {
+                    "type": "array[string]",
+                    "description": "Additional arguments, optional",
+                },
+            },
+        },
+    },
+}
+
 import os
 import subprocess
 
