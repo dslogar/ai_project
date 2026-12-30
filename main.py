@@ -1,11 +1,11 @@
 import os
+import sys
 from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
 from prompts import system_prompt
 from functions.call_function import available_functions
 from functions.call_function import call_function
-import json
 
 load_dotenv()
 api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -30,36 +30,47 @@ messages = [
     {"role": "user", "content": args.user_prompt},
 ]
 
-response = client.chat.completions.create(
-    model="openrouter/free",
-    messages=messages,
-    tools=available_functions,
-)
+for _  in range(20):
 
-message = response.choices[0].message
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=messages,
+        tools=available_functions,
+    )
 
-if message.tool_calls is not None:
+    message = response.choices[0].message
 
-    for tool_call in message.tool_calls:
-        result_message = call_function(tool_call, args.verbose)
-        
-        if not result_message['content']:
-            raise Exception("Empty mesage content")
+    messages.append(message)
 
-        if args.verbose:
-            print(f"-> {result_message['content']}")
+    if message.tool_calls is not None:
 
-else:
+        for tool_call in message.tool_calls:
+            result_message = call_function(tool_call, args.verbose)
 
-    if response.usage is None:
-        raise RuntimeError("Missing usage property from response object")
+            if not result_message['content']:
+                raise Exception("Empty mesage content")
 
-    elif args.verbose:
-        print(f"User prompt: {args.user_prompt}")
+            if args.verbose:
+                print(f"-> {result_message['content']}")
 
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-    
-        print(f"Response tokens: {response.usage.completion_tokens}")
+            messages.append(result_message)
 
-    print(f"Answer: {response.choices[0].message.content}")
+    else:
 
+        if response.usage is None:
+            raise RuntimeError("Missing usage property from response object")
+
+        elif args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+
+            print(f"Prompt tokens: {response.usage.prompt_tokens}")
+
+            print(f"Response tokens: {response.usage.completion_tokens}")
+
+        print(f"Answer: {response.choices[0].message.content}")
+
+        sys.exit(0)
+
+print("Error: iteration limit reached without answer")
+
+sys.exit(0)

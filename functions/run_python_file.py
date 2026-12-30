@@ -4,6 +4,7 @@ schema_run_python_file = {
         "name": "run_python_file",
         "description": "Run a python script with optional parameters",
         "parameters": {
+            "required": ["file_path"],
             "type": "object",
             "properties": {
                 "file_path": {
@@ -11,7 +12,8 @@ schema_run_python_file = {
                     "description": "File path - location of file to run",
                 },
                 "args": {
-                    "type": "array[string]",
+                    "type": "array",
+                    "items": {"type": "string"},
                     "description": "Additional arguments, optional",
                 },
             },
